@@ -1,0 +1,6 @@
+apiVersion: v2
+name: generic-microservice
+description: Reusable enterprise Helm chart for stateless HTTP/FastAPI microservices
+type: application
+version: 0.1.0
+appVersion: "0.1.0"
