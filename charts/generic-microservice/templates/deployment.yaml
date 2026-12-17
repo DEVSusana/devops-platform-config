@@ -29,10 +29,17 @@ spec:
             - name: http
               containerPort: {{ .Values.containerPort }}
               protocol: TCP
-          {{- if .Values.env }}
+          {{- if or .Values.env .Values.envFromSecret }}
           envFrom:
+            {{- if .Values.env }}
             - configMapRef:
                 name: {{ include "generic-microservice.fullname" . }}-config
+            {{- end }}
+            {{- if .Values.envFromSecret }}
+            - secretRef:
+                name: {{ .Values.envFromSecret }}
+                optional: true
+            {{- end }}
           {{- end }}
           securityContext:
             {{- toYaml .Values.securityContext | nindent 12 }}

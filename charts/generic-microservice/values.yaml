@@ -51,3 +51,6 @@ resources:
 
 # Non-sensitive environment variables stored in a ConfigMap
 env: {}
+
+# Optional Kubernetes Secret name for sensitive env vars (e.g. GEMINI_API_KEY)
+envFromSecret: ""
