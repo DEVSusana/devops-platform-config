@@ -53,7 +53,10 @@ jobs:
         run: docker build --target test -t "${{ inputs.service_name }}:test" .
 
       - name: Build production non-root runtime image
-        run: docker build --target runtime -t "${{ inputs.service_name }}:ci" .
+        run: |
+          docker build --target runtime \
+            --label "org.opencontainers.image.source=https://github.com/${{ github.repository }}" \
+            -t "${{ inputs.service_name }}:ci" .
 
       - name: Scan Python dependencies with Trivy (fail on HIGH/CRITICAL)
         run: |
