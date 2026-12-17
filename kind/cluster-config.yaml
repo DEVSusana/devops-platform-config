@@ -1,0 +1,25 @@
+kind: Cluster
+apiVersion: kind.x-k8s.io/v1alpha4
+name: devops-lab
+nodes:
+  # Node 1: Infrastructure node (control-plane + ArgoCD + GitHub Runners + Registry)
+  # The control-plane NoSchedule taint keeps regular application pods off this node.
+  - role: control-plane
+    labels:
+      workload: infra
+      node-type: infra
+    extraPortMappings:
+      # ArgoCD UI accessible directly at http://localhost:8080
+      - containerPort: 30080
+        hostPort: 8080
+        protocol: TCP
+      # Reserved for Apps / Ingress NodePort (http://localhost:8081)
+      - containerPort: 30081
+        hostPort: 8081
+        protocol: TCP
+
+  # Node 2: Applications node (dedicated to FastAPI microservices)
+  - role: worker
+    labels:
+      workload: apps
+      node-type: apps

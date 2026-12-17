@@ -1,0 +1,29 @@
+# ArgoCD Helm values: pins all ArgoCD workloads strictly to the 'infra' node.
+
+global:
+  nodeSelector:
+    workload: infra
+  tolerations:
+    - key: "node-role.kubernetes.io/control-plane"
+      operator: "Exists"
+      effect: "NoSchedule"
+
+# Lightweight local lab profile (disable optional components to save RAM)
+dex:
+  enabled: false
+
+notifications:
+  enabled: false
+
+applicationSet:
+  enabled: false
+
+configs:
+  params:
+    # Run HTTP behind kind NodePort on localhost (TLS termination handled at ingress/cloud)
+    server.insecure: true
+
+server:
+  service:
+    type: NodePort
+    nodePortHttp: 30080
