@@ -1,6 +1,8 @@
 # ArgoCD Helm values: pins all ArgoCD workloads strictly to the 'infra' node.
 
 global:
+  networkPolicy:
+    create: false
   nodeSelector:
     workload: infra
   tolerations:
