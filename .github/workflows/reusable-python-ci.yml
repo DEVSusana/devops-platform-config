@@ -1,0 +1,92 @@
+name: Reusable Python Microservice CI/DevSecOps
+
+on:
+  workflow_call:
+    inputs:
+      service_name:
+        description: "Microservice and container image name"
+        required: true
+        type: string
+      runs_on:
+        description: "GitHub runner label (e.g. ubuntu-latest or arc-devops-lab for local infra node)"
+        required: false
+        type: string
+        default: ubuntu-latest
+      push_image:
+        description: "Push image to GHCR when running on default branch"
+        required: false
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+  packages: write
+  security-events: write
+
+jobs:
+  secret_scan:
+    name: Gitleaks Secret Scan
+    runs-on: ${{ inputs.runs_on }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Run Gitleaks
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  test_build_scan_push:
+    name: Test, Docker Build, Trivy & GHCR
+    needs: secret_scan
+    runs-on: ${{ inputs.runs_on }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Run unit tests inside multi-stage Dockerfile
+        run: docker build --target test -t "${{ inputs.service_name }}:test" .
+
+      - name: Build production non-root runtime image
+        run: docker build --target runtime -t "${{ inputs.service_name }}:ci" .
+
+      - name: Scan Python dependencies with Trivy (fail on HIGH/CRITICAL)
+        uses: aquasecurity/trivy-action@0.28.0
+        with:
+          image-ref: "${{ inputs.service_name }}:ci"
+          format: table
+          exit-code: "1"
+          ignore-unfixed: true
+          vuln-type: library
+          severity: HIGH,CRITICAL
+
+      - name: Log in to GitHub Container Registry (GHCR)
+        if: inputs.push_image && github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Compute lowercase GHCR image tags
+        if: inputs.push_image && github.event_name == 'push' && github.ref == 'refs/heads/main'
+        id: meta
+        run: |
+          OWNER_LOWER="$(echo "${{ github.repository_owner }}" | tr '[:upper:]' '[:lower:]')"
+          IMAGE="ghcr.io/${OWNER_LOWER}/${{ inputs.service_name }}"
+          SHA_TAG="${GITHUB_SHA::7}"
+          echo "image=${IMAGE}" >> "$GITHUB_OUTPUT"
+          echo "sha_tag=${SHA_TAG}" >> "$GITHUB_OUTPUT"
+
+      - name: Tag and push image to GHCR
+        if: inputs.push_image && github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: |
+          docker tag "${{ inputs.service_name }}:ci" "${{ steps.meta.outputs.image }}:latest"
+          docker tag "${{ inputs.service_name }}:ci" "${{ steps.meta.outputs.image }}:${{ steps.meta.outputs.sha_tag }}"
+          docker push "${{ steps.meta.outputs.image }}:latest"
+          docker push "${{ steps.meta.outputs.image }}:${{ steps.meta.outputs.sha_tag }}"

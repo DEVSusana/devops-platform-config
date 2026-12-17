@@ -1,0 +1,22 @@
+# Actions Runner Controller (ARC) values: pins GitHub Actions runners strictly to the 'infra' node.
+# Usage: ./install-arc.sh <GITHUB_REPO_URL> <GITHUB_PAT>
+
+githubConfigUrl: "https://github.com/DEVSusana/diet-tracker-api"
+githubConfigSecret: arc-github-secret
+
+minRunners: 0
+maxRunners: 2
+runnerScaleSetName: "arc-devops-lab"
+
+template:
+  spec:
+    nodeSelector:
+      workload: infra
+    tolerations:
+      - key: "node-role.kubernetes.io/control-plane"
+        operator: "Exists"
+        effect: "NoSchedule"
+    containers:
+      - name: runner
+        image: ghcr.io/actions/actions-runner:latest
+        command: ["/home/runner/run.sh"]
