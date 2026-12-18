@@ -37,20 +37,16 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Install ai-factory
-        if: secrets.GEMINI_API_KEY != ''
-        run: |
-          python -m pip install --upgrade pip
-          pip install "git+https://github.com/DEVSusana/ai-factory.git@develop"
-
-      - name: Run AI Factory PR Review
-        if: secrets.GEMINI_API_KEY != ''
+      - name: Install and run AI Factory PR Review
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           AI_FACTORY_REVIEWER_MODEL: ${{ inputs.reviewer_model }}
-        run: ai-factory pr-review --repo . --provider gemini
-
-      - name: Skip notice when GEMINI_API_KEY secret is not configured
-        if: secrets.GEMINI_API_KEY == ''
-        run: echo "GEMINI_API_KEY secret not set in repo; skipping AI review."
+        run: |
+          if [ -z "${GEMINI_API_KEY:-}" ]; then
+            echo "GEMINI_API_KEY secret not set in repo; skipping AI review."
+            exit 0
+          fi
+          python -m pip install --upgrade pip
+          pip install "git+https://github.com/DEVSusana/ai-factory.git@develop"
+          ai-factory pr-review --repo . --provider gemini
