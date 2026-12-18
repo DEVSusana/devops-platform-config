@@ -1,0 +1,42 @@
+name: Platform IaC CI/DevSecOps
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+permissions:
+  contents: read
+
+jobs:
+  validate_platform:
+    name: Gitleaks, Helm Lint & Trivy IaC Audit
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Scan repository for secrets (Gitleaks)
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Set up Helm
+        uses: azure/setup-helm@v4
+
+      - name: Lint and template generic-microservice Helm chart
+        run: |
+          helm lint charts/generic-microservice
+          helm template smoke-test charts/generic-microservice > /dev/null
+
+      - name: Audit Helm chart misconfigurations (Trivy Config)
+        run: |
+          docker run --rm \
+            -v "${{ github.workspace }}:/workspace:ro" \
+            aquasec/trivy:latest config \
+            --severity HIGH,CRITICAL \
+            --exit-code 1 \
+            /workspace/charts/generic-microservice
