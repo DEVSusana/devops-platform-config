@@ -17,6 +17,10 @@ on:
         required: false
         type: boolean
         default: true
+    secrets:
+      DEPLOY_HOOK_URL:
+        description: "Optional CD webhook URL (e.g. Render Deploy Hook) triggered after GHCR push"
+        required: false
 
 permissions:
   contents: read
@@ -112,3 +116,15 @@ jobs:
           docker tag "${{ inputs.service_name }}:ci" "${{ steps.meta.outputs.image }}:${{ steps.meta.outputs.sha_tag }}"
           docker push "${{ steps.meta.outputs.image }}:latest"
           docker push "${{ steps.meta.outputs.image }}:${{ steps.meta.outputs.sha_tag }}"
+
+      - name: Trigger CD Deploy Hook (Render)
+        if: inputs.push_image && github.event_name == 'push' && github.ref == 'refs/heads/main'
+        env:
+          DEPLOY_HOOK_URL: ${{ secrets.DEPLOY_HOOK_URL }}
+        run: |
+          if [ -z "${DEPLOY_HOOK_URL:-}" ]; then
+            echo "DEPLOY_HOOK_URL secret not set; skipping automatic CD deploy."
+            exit 0
+          fi
+          curl -fsS -X POST "$DEPLOY_HOOK_URL" > /dev/null
+          echo "CD deploy hook triggered successfully."
