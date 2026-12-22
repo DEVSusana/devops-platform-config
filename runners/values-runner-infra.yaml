@@ -1,5 +1,7 @@
 # Actions Runner Controller (ARC) values: pins GitHub Actions runners strictly to the 'infra' node.
-# Usage: ./install-arc.sh <GITHUB_REPO_URL> <GITHUB_PAT>
+# Production recommendation: replace PAT secret with a GitHub App secret (github_app_id,
+# github_app_installation_id, github_app_private_key) for least-privilege short-lived tokens.
+# Usage: GITHUB_PAT="ghp_..." ./install-arc.sh
 
 githubConfigUrl: "https://github.com/DEVSusana/diet-tracker-api"
 githubConfigSecret: arc-github-secret
@@ -18,5 +20,5 @@ template:
         effect: "NoSchedule"
     containers:
       - name: runner
-        image: ghcr.io/actions/actions-runner:latest
+        image: ghcr.io/actions/actions-runner:2.323.0
         command: ["/home/runner/run.sh"]

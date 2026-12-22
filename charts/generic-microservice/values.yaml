@@ -54,3 +54,15 @@ env: {}
 
 # Optional Kubernetes Secret name for sensitive env vars (e.g. GEMINI_API_KEY)
 envFromSecret: ""
+
+# Default-deny NetworkPolicy (ingress only on containerPort; egress only DNS + allowed ports)
+networkPolicy:
+  enabled: true
+  allowEgressPorts:
+    - 443
+    - 5432
+
+# Optional PodDisruptionBudget for multi-replica production deployments
+podDisruptionBudget:
+  enabled: false
+  minAvailable: 1

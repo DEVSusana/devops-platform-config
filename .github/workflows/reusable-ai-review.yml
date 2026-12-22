@@ -13,6 +13,11 @@ on:
         required: false
         type: string
         default: gemini-2.5-flash
+      ai_factory_ref:
+        description: "Git ref (tag or commit SHA) of DEVSusana/ai-factory to install"
+        required: false
+        type: string
+        default: main
     secrets:
       GEMINI_API_KEY:
         required: false
@@ -48,5 +53,5 @@ jobs:
             exit 0
           fi
           python -m pip install --upgrade pip
-          pip install "git+https://github.com/DEVSusana/ai-factory.git@develop"
+          pip install "git+https://github.com/DEVSusana/ai-factory.git@${{ inputs.ai_factory_ref }}"
           ai-factory pr-review --repo . --provider gemini

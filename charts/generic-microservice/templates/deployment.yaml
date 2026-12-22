@@ -15,6 +15,7 @@ spec:
         {{- include "generic-microservice.selectorLabels" . | nindent 8 }}
     spec:
       serviceAccountName: {{ include "generic-microservice.fullname" . }}
+      automountServiceAccountToken: {{ .Values.serviceAccount.automountServiceAccountToken }}
       securityContext:
         {{- toYaml .Values.podSecurityContext | nindent 8 }}
       {{- with .Values.nodeSelector }}

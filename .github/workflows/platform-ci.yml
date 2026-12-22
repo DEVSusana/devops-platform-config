@@ -8,6 +8,10 @@ on:
 
 permissions:
   contents: read
+  security-events: write
+
+env:
+  TRIVY_IMAGE: aquasec/trivy:0.77.0
 
 jobs:
   validate_platform:
@@ -31,12 +35,33 @@ jobs:
         run: |
           helm lint charts/generic-microservice
           helm template smoke-test charts/generic-microservice > /dev/null
+          helm template smoke-test-prod charts/generic-microservice \
+            --set replicaCount=2 \
+            --set networkPolicy.enabled=true \
+            --set podDisruptionBudget.enabled=true > /dev/null
 
-      - name: Audit Helm chart misconfigurations (Trivy Config)
+      - name: Generate Trivy IaC SARIF report
+        run: |
+          docker run --rm \
+            -v "${{ github.workspace }}:/workspace" \
+            "${TRIVY_IMAGE}" config \
+            --severity HIGH,CRITICAL \
+            --format sarif \
+            --output /workspace/trivy-iac.sarif \
+            /workspace/charts/generic-microservice
+
+      - name: Upload Trivy IaC SARIF to GitHub Code Scanning
+        if: always() && hashFiles('trivy-iac.sarif') != ''
+        uses: github/codeql-action/upload-sarif@v3
+        with:
+          sarif_file: trivy-iac.sarif
+          category: trivy-iac
+
+      - name: Gate on HIGH/CRITICAL Helm chart misconfigurations (Trivy Config)
         run: |
           docker run --rm \
             -v "${{ github.workspace }}:/workspace:ro" \
-            aquasec/trivy:latest config \
+            "${TRIVY_IMAGE}" config \
             --severity HIGH,CRITICAL \
             --exit-code 1 \
             /workspace/charts/generic-microservice
