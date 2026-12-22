@@ -164,8 +164,8 @@ jobs:
           docker tag "${{ inputs.service_name }}:ci" "${{ steps.meta.outputs.image }}:${{ steps.meta.outputs.sha_tag }}"
           docker push "${{ steps.meta.outputs.image }}:latest"
           docker push "${{ steps.meta.outputs.image }}:${{ steps.meta.outputs.sha_tag }}"
-          DIGEST="$(docker inspect --format='{{index .RepoDigests 0}}' "${{ steps.meta.outputs.image }}:${{ steps.meta.outputs.sha_tag }}")"
-          echo "digest_ref=${DIGEST}" >> "$GITHUB_OUTPUT"
+          DIGEST="$(docker inspect --format='{{index .RepoDigests 0}}' "${{ steps.meta.outputs.image }}:${{ steps.meta.outputs.sha_tag }}" | sed 's/.*@/@/')"
+          echo "digest_ref=${{ steps.meta.outputs.image }}${DIGEST}" >> "$GITHUB_OUTPUT"
 
       - name: Install Cosign for keyless OIDC signing
         if: inputs.push_image && inputs.sign_image && github.event_name == 'push' && github.ref == 'refs/heads/main'
